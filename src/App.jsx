@@ -42,7 +42,7 @@ function App() {
             path="/exams"
             element={
               <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-                <ExamList title="Tất cả lịch thi" fetchFunction="all" />
+                <ExamList />
               </ProtectedRoute>
             }
           />

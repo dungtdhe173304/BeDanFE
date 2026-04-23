@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:5000';
+const API_BASE_URL = 'http://localhost:5104';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -66,6 +66,11 @@ export const examService = {
     return response.data;
   },
 
+  getMyExams: async () => {
+    const response = await api.get('/Exams/my-exams');
+    return response.data;
+  },
+
   getDates: async () => {
     const response = await api.get('/Exams/dates');
     return response.data;
@@ -128,6 +133,13 @@ export const examService = {
 
   getCompletionStatuses: async () => {
     const response = await api.get('/Exams/statuses/completion');
+    return response.data;
+  },
+};
+
+export const userService = {
+  getSupporters: async () => {
+    const response = await api.get('/Users/supporters');
     return response.data;
   },
 };

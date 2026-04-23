@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { examService } from '../services/api';
+import { examService, userService } from '../services/api';
 import Layout from '../components/Layout';
 import { ErrorAlert } from '../components/Alert';
 import Loading from '../components/Loading';
+import { useAuth } from '../context/AuthContext';
 
 export default function EditExam() {
   const { id } = useParams();
@@ -58,7 +59,10 @@ export default function EditExam() {
 
 function ExamEditForm({ exam }) {
   const navigate = useNavigate();
+  const { isAdmin, isSupporter } = useAuth();
+  const canManagePayment = isAdmin() || isSupporter();
   const [formData, setFormData] = useState({
+    supporterId: exam?.supporterId || 0,
     subject: exam?.subject || '',
     examDate: exam?.examDate || '',
     slot: exam?.slot || '',
@@ -66,16 +70,36 @@ function ExamEditForm({ exam }) {
     paymentStatus: exam?.paymentStatus || '',
     contactInfo: exam?.contactInfo || '',
   });
+  const [supporters, setSupporters] = useState([]);
+  const [loadingSupporters, setLoadingSupporters] = useState(true);
   const [errors, setErrors] = useState({});
   const [alertMessage, setAlertMessage] = useState('');
   const [alertType, setAlertType] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  useEffect(() => {
+    fetchSupporters();
+  }, []);
+
+  const fetchSupporters = async () => {
+    try {
+      setLoadingSupporters(true);
+      const response = await userService.getSupporters();
+      if (response.success) {
+        setSupporters(response.data || []);
+      }
+    } catch (err) {
+      console.error('Error fetching supporters:', err);
+    } finally {
+      setLoadingSupporters(false);
+    }
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: name === 'supporterId' ? parseInt(value) || 0 : value,
     }));
     if (errors[name]) {
       setErrors((prev) => ({
@@ -87,6 +111,10 @@ function ExamEditForm({ exam }) {
 
   const validate = () => {
     const newErrors = {};
+
+    if (!formData.supporterId) {
+      newErrors.supporterId = 'Vui lòng chọn người hỗ trợ';
+    }
 
     if (!formData.subject.trim()) {
       newErrors.subject = 'Tên môn học là bắt buộc';
@@ -156,6 +184,34 @@ function ExamEditForm({ exam }) {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label htmlFor="supporterId" className="block text-sm font-medium text-gray-700 mb-1.5">
+                Chọn người hỗ trợ <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="supporterId"
+                name="supporterId"
+                value={formData.supporterId}
+                onChange={handleChange}
+                disabled={loadingSupporters}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all ${
+                  errors.supporterId ? 'border-red-500' : 'border-gray-300'
+                }`}
+              >
+                <option value={0}>
+                  {loadingSupporters ? 'Đang tải...' : '-- Chọn Supporter --'}
+                </option>
+                {supporters.map((supporter) => (
+                  <option key={supporter.id} value={supporter.id}>
+                    {supporter.fullName} ({supporter.roleName})
+                  </option>
+                ))}
+              </select>
+              {errors.supporterId && (
+                <p className="mt-1 text-sm text-red-500">{errors.supporterId}</p>
+              )}
+            </div>
+
             <div>
               <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-1.5">
                 Môn học <span className="text-red-500">*</span>
@@ -230,23 +286,37 @@ function ExamEditForm({ exam }) {
               />
             </div>
 
-            <div>
-              <label htmlFor="paymentStatus" className="block text-sm font-medium text-gray-700 mb-1.5">
-                Trạng thái thanh toán
-              </label>
-              <select
-                id="paymentStatus"
-                name="paymentStatus"
-                value={formData.paymentStatus}
-                onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-              >
-                <option value="">Chọn trạng thái</option>
-                <option value="Chua thanh toan">Chưa thanh toán</option>
-                <option value="Da thanh toan">Đã thanh toán</option>
-                <option value="Dang xu ly">Đang xử lý</option>
-              </select>
-            </div>
+            {canManagePayment ? (
+              <div>
+                <label htmlFor="paymentStatus" className="block text-sm font-medium text-gray-700 mb-1.5">
+                  Trạng thái thanh toán
+                </label>
+                <select
+                  id="paymentStatus"
+                  name="paymentStatus"
+                  value={formData.paymentStatus}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                >
+                  <option value="">Chọn trạng thái</option>
+                  <option value="Chua thanh toan">Chưa thanh toán</option>
+                  <option value="Da thanh toan">Đã thanh toán</option>
+                  <option value="Dang xu ly">Đang xử lý</option>
+                </select>
+              </div>
+            ) : formData.paymentStatus ? (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  Trạng thái thanh toán
+                </label>
+                <div className="px-4 py-2.5 bg-gray-100 border border-gray-300 rounded-lg text-gray-600">
+                  {formData.paymentStatus === 'Da thanh toan' && 'Đã thanh toán'}
+                  {formData.paymentStatus === 'Chua thanh toan' && 'Chưa thanh toán'}
+                  {formData.paymentStatus === 'Dang xu ly' && 'Đang xử lý'}
+                  {!['Da thanh toan', 'Chua thanh toan', 'Dang xu ly'].includes(formData.paymentStatus) && formData.paymentStatus}
+                </div>
+              </div>
+            ) : null}
 
             <div>
               <label htmlFor="contactInfo" className="block text-sm font-medium text-gray-700 mb-1.5">

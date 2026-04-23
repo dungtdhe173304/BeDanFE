@@ -151,6 +151,7 @@ export default function Dashboard() {
               <table className="w-full">
                 <thead className="bg-gray-50">
                   <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Khách</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Môn học</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ngày thi</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ca</th>
@@ -160,6 +161,7 @@ export default function Dashboard() {
                 <tbody className="divide-y divide-gray-100">
                   {pendingExams.slice(0, 5).map((exam) => (
                     <tr key={exam.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 text-sm font-medium text-gray-900">{exam.userFullName || '-'}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{exam.subject}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{formatDate(exam.examDate)}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{exam.slot}</td>
@@ -189,8 +191,11 @@ export default function Dashboard() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50">
+                <thead className="bg-gray-50">
                 <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    {isUser() ? 'Supporter' : 'Khách'}
+                  </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Môn học</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ngày thi</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ca</th>
@@ -201,13 +206,16 @@ export default function Dashboard() {
               <tbody className="divide-y divide-gray-100">
                 {(isUser() ? myExams : recentExams).length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
+                    <td colSpan="6" className="px-6 py-8 text-center text-gray-500">
                       Chưa có lịch thi nào
                     </td>
                   </tr>
                 ) : (
                   (isUser() ? myExams : recentExams).map((exam) => (
                     <tr key={exam.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                        {isUser() ? (exam.supporterFullName || '-') : (exam.userFullName || '-')}
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{exam.subject}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{formatDate(exam.examDate)}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{exam.slot}</td>
